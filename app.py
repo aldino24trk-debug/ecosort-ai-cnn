@@ -8,7 +8,7 @@ import numpy as np
 from PIL import Image
 
 # ==========================================
-# TEMPEL LINK GOOGLE DRIVE FILE .h5 DI SINI
+# TEMPEL LINK GOOGLE DRIVE FILE model_sampah_cnn_v2.h5 DI SINI
 # ==========================================
 GDRIVE_URL = "https://drive.google.com/file/d/1JyoJrw4vDS4zoPNwNwLzMO-lq4PT6bbY/view?usp=sharing"
 
@@ -374,7 +374,7 @@ render_html("""
         padding: 8px 18px !important;
     }
 
-    /* Fix Kontras Tab Aktif & Non-Aktif (Jepret Kamera Langsung) */
+    /* Fix Kontras Tab Aktif & Non-Aktif */
     div[data-testid="stTabs"] [data-baseweb="tab-list"] {
         gap: 10px !important;
         background: #f4f1ff !important;
@@ -571,17 +571,13 @@ render_html("""
 """)
 
 # ==========================================
-# FUNGSI DOWNLOAD & LOAD MODEL DARI DRIVE
+# FUNGSI DOWNLOAD & LOAD MODEL (OTOMATIS IKUTI FILE ID BARU)
 # ==========================================
 def extract_gdrive_id(url: str):
     match = re.search(r'(?:/d/|id=)([a-zA-Z0-9_-]{20,})', url.strip())
     return match.group(1) if match else None
 
-def download_model_from_gdrive(url: str, output_path: str):
-    file_id = extract_gdrive_id(url)
-    if not file_id:
-        raise ValueError("Link Google Drive tidak valid. Pastikan memakai link berbagi file (/d/...).")
-
+def download_model_from_gdrive(file_id: str, output_path: str):
     try:
         gdown.download(id=file_id, output=output_path, quiet=False)
     except Exception:
@@ -604,23 +600,32 @@ def download_model_from_gdrive(url: str, output_path: str):
     if not os.path.exists(output_path) or os.path.getsize(output_path) < 1_000_000:
         raise RuntimeError("Gagal mengunduh model. Pastikan akses file Drive sudah 'Anyone with the link (Viewer)'.")
 
-MODEL_PATH = 'model_sampah_cnn.h5'
+if "drive.google.com" not in GDRIVE_URL:
+    st.error("⚠️ Link Google Drive model belum dimasukkan ke variabel GDRIVE_URL di dalam file app.py!")
+    st.stop()
+
+FILE_ID = extract_gdrive_id(GDRIVE_URL)
+if not FILE_ID:
+    st.error("⚠️ Format link Google Drive tidak valid. Pastikan memakai link berbagi file (/d/...).")
+    st.stop()
+
+# Nama file lokal unik berdasarkan FILE_ID sehingga tidak pernah bentrok dengan model lama
+MODEL_PATH = f"model_sampah_{FILE_ID}.h5"
+
 if not os.path.exists(MODEL_PATH) or os.path.getsize(MODEL_PATH) < 1_000_000:
-    if "drive.google.com" not in GDRIVE_URL:
-        st.error("⚠️ Link Google Drive model belum dimasukkan ke variabel GDRIVE_URL di dalam file app.py!")
-        st.stop()
-    with st.spinner("Mengunduh model CNN dari Google Drive (~108 MB, hanya sekali saat server aktif)..."):
+    with st.spinner("Mengunduh model CNN V2 terbaru dari Google Drive (~11 MB)..."):
         try:
-            download_model_from_gdrive(GDRIVE_URL, MODEL_PATH)
+            download_model_from_gdrive(FILE_ID, MODEL_PATH)
         except Exception as e:
             st.error(f"Gagal memuat model dari Google Drive: {e}")
             st.stop()
 
 @st.cache_resource
-def load_cnn_model():
-    return tf.keras.models.load_model(MODEL_PATH, compile=False)
+def load_cnn_model(path: str):
+    return tf.keras.models.load_model(path, compile=False)
 
-model = load_cnn_model()
+model = load_cnn_model(MODEL_PATH)
+model_size_mb = os.path.getsize(MODEL_PATH) / (1024 * 1024)
 
 # ==========================================
 # FLOATING CAPSULE NAVBAR
@@ -643,9 +648,9 @@ hero_col1, hero_col2 = st.columns([1.02, 1.08], gap="large")
 with hero_col1:
     render_html("""
     <div class="hero-tagline">✦ A LITTLE GAME FOR A GREENER WORLD</div>
-    <div class="hero-level"><span class="level-dot"></span> ECOSORT ISLAND <b>WORLD 01</b></div>
+    <div class="hero-level"><span class="level-dot"></span> ECOSORT ISLAND <b>WORLD 02 • MODEL V2</b></div>
     <h1 class="hero-title">Make waste sorting your next <span class="hero-highlight">superpower.</span></h1>
-    <p class="hero-desc">Step into EcoSort Island. Upload or snap a waste photo from your phone or PC, let our 2D CNN identify it, and discover the right bin to build a cleaner world.</p>
+    <p class="hero-desc">Step into EcoSort Island. Upload or snap a waste photo from your phone or PC, let our 4-Block 2D CNN identify it, and discover the right bin to build a cleaner world.</p>
     <div class="eco-quest-tip">
         <span class="tip-icon">👋</span>
         <span><strong style="color:#7155d2;">Eco says:</strong> “Ready, player? Upload atau jepret foto sampah di bawah untuk memulai quest!”</span>
@@ -658,7 +663,7 @@ with hero_col2:
         <div class="scene-topline">
             <span>🟢 ECOSORT ISLAND</span>
             <span class="scene-xp-badge">✦ +100 ECO POINTS</span>
-            <b>QUEST 01 / 03</b>
+            <b>QUEST 02 / 03</b>
         </div>
         <svg viewBox="0 0 700 460" style="width:100%; height:auto; display:block;" shape-rendering="crispEdges">
             <ellipse cx="354" cy="405" rx="225" ry="24" fill="#6254a8" opacity="0.16"/>
@@ -720,13 +725,13 @@ render_html("""
     <div class="fact-lead">
         <span class="fact-icon">🧩</span>
         <div>
-            <b style="font-size:0.75rem; color:#7866c5; display:block;">YOUR QUEST</b>
+            <b style="font-size:0.75rem; color:#7866c5; display:block;">YOUR QUEST V2</b>
             <small style="font-size:0.78rem; color:#817c9b; font-weight:800;">Learn. Scan. Sort.</small>
         </div>
     </div>
-    <div class="fact-item"><b>600</b><span>Dataset images</span></div>
-    <div class="fact-item"><b>2 TYPES</b><span>Waste categories</span></div>
-    <div class="fact-item"><b>150 × 150</b><span>CNN image input</span></div>
+    <div class="fact-item"><b>4,000</b><span>Dataset images (V2)</span></div>
+    <div class="fact-item"><b>85.75%</b><span>Validation accuracy</span></div>
+    <div class="fact-item"><b>150 × 150</b><span>4-Block 2D CNN</span></div>
 </div>
 """)
 
@@ -735,9 +740,9 @@ render_html("""
 # ==========================================
 render_html("""
 <div id="play-scan">
-    <span class="sec-tag">Live Model Inference</span>
+    <span class="sec-tag">Live Model Inference • V2</span>
     <h2 class="sec-title">Waste Image Classification Test</h2>
-    <p class="sec-sub">Pilih atau jepret foto sampah langsung dari HP maupun PC untuk diklasifikasikan oleh model 2D CNN kami.</p>
+    <p class="sec-sub">Pilih atau jepret foto sampah langsung dari HP maupun PC untuk diklasifikasikan oleh model 4-Block 2D CNN kami.</p>
 </div>
 """)
 
@@ -911,7 +916,7 @@ render_html("""
 <div style="margin-top: 38px;">
     <span class="sec-tag">System Methodology</span>
     <h2 class="sec-title">Model Architecture &amp; Dataset Split</h2>
-    <p class="sec-sub">Dibangun menggunakan 2D Convolutional Neural Network (CNN) untuk ekstraksi fitur citra otomatis.</p>
+    <p class="sec-sub">Dibangun menggunakan 2D Convolutional Neural Network (CNN) dari nol untuk ekstraksi fitur citra otomatis.</p>
 </div>
 """)
 
@@ -919,25 +924,25 @@ a1, a2, a3 = st.columns(3, gap="medium")
 with a1:
     render_html("""
     <div class="arch-box" style="border-bottom: 5px solid #8b75ee;">
-        <div style="color:#8177bb; font-size:0.7rem; font-weight:900; margin-bottom:6px;">01 • DATASET (600 IMAGES)</div>
-        <h4 style="color:#302c58; font-weight:900; margin-bottom:8px;">70% Public &amp; 30% Private</h4>
-        <p style="color:#76728e; font-size:0.86rem; font-weight:700; margin:0;">Terdiri dari 300 Organik &amp; 300 Anorganik: 420 citra publik Kaggle untuk <i>training</i>, serta 180 citra kamera smartphone untuk <i>testing</i>.</p>
+        <div style="color:#8177bb; font-size:0.7rem; font-weight:900; margin-bottom:6px;">01 • DATASET V2 (4,000 IMAGES)</div>
+        <h4 style="color:#302c58; font-weight:900; margin-bottom:8px;">70% Training &amp; 30% Testing</h4>
+        <p style="color:#76728e; font-size:0.86rem; font-weight:700; margin:0;">Terdiri dari 2.000 Organik &amp; 2.000 Anorganik: 2.800 citra untuk <i>training</i> serta 1.200 citra untuk <i>testing</i> dengan akurasi validasi 85,75%.</p>
     </div>
     """)
 with a2:
     render_html("""
     <div class="arch-box" style="border-bottom: 5px solid #5cbfe0;">
-        <div style="color:#8177bb; font-size:0.7rem; font-weight:900; margin-bottom:6px;">02 • PREPROCESSING</div>
-        <h4 style="color:#302c58; font-weight:900; margin-bottom:8px;">150×150 Resize &amp; Normalization</h4>
-        <p style="color:#76728e; font-size:0.86rem; font-weight:700; margin:0;">Setiap gambar input diseragamkan ke resolusi 150×150 piksel RGB dan dinormalisasi ke rentang [0, 1] dengan faktor 1/255.</p>
+        <div style="color:#8177bb; font-size:0.7rem; font-weight:900; margin-bottom:6px;">02 • PREPROCESSING &amp; AUGMENTATION</div>
+        <h4 style="color:#302c58; font-weight:900; margin-bottom:8px;">150×150 Resize &amp; Brightness Shift</h4>
+        <p style="color:#76728e; font-size:0.86rem; font-weight:700; margin:0;">Setiap gambar input diseragamkan ke resolusi 150×150 piksel RGB, dinormalisasi [0, 1], serta diperkaya augmentasi rotasi, zoom, dan pencahayaan.</p>
     </div>
     """)
 with a3:
     render_html("""
     <div class="arch-box" style="border-bottom: 5px solid #f2b454;">
         <div style="color:#8177bb; font-size:0.7rem; font-weight:900; margin-bottom:6px;">03 • 2D CNN ARCHITECTURE</div>
-        <h4 style="color:#302c58; font-weight:900; margin-bottom:8px;">3 Conv2D Blocks + Softmax</h4>
-        <p style="color:#76728e; font-size:0.86rem; font-weight:700; margin:0;">Menggunakan 3 lapisan konvolusi (16, 32, 64 filter 3×3) + MaxPooling, Dense 512, Dropout 0.5, dan output Softmax 2 kelas.</p>
+        <h4 style="color:#302c58; font-weight:900; margin-bottom:8px;">4 Conv2D Blocks + Softmax</h4>
+        <p style="color:#76728e; font-size:0.86rem; font-weight:700; margin:0;">Menggunakan 4 lapisan konvolusi (16, 32, 64, 128 filter 3×3) + MaxPooling, Dense 256, Dropout 0.5, dan output Softmax 2 kelas.</p>
     </div>
     """)
 
@@ -971,9 +976,10 @@ with t2:
     </div>
     """)
 
-render_html("""
+render_html(f"""
 <div class="eco-footer">
     <strong>EcoSort AI — Group 6 (Ilham Kamal &amp; Aldino)</strong><br>
-    Organic and Inorganic Waste Image Classification Using Convolutional Neural Network (CNN)
+    Organic and Inorganic Waste Image Classification Using Convolutional Neural Network (CNN)<br>
+    <span style="font-size:0.76rem; color:#a59ed6;">Active Model ID: {FILE_ID[:10]}... ({model_size_mb:.1f} MB)</span>
 </div>
 """)
