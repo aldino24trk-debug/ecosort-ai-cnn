@@ -10,7 +10,7 @@ from PIL import Image
 # ==========================================
 # TEMPEL LINK GOOGLE DRIVE FILE .h5 DI SINI
 # ==========================================
-GDRIVE_URL = "https://drive.google.com/file/d/1_nSPZvIHoc4Snytrcvoxe5J_hZbUHhF6/view?usp=sharing"
+GDRIVE_URL = "https://drive.google.com/file/d/1JyoJrw4vDS4zoPNwNwLzMO-lq4PT6bbY/view?usp=sharing"
 
 # Konfigurasi Halaman
 st.set_page_config(
