@@ -374,7 +374,8 @@ render_html("""
         padding: 8px 18px !important;
     }
 
-    .stTabs [data-baseweb="tab-list"] {
+    /* Fix Kontras Tab Aktif & Non-Aktif (Jepret Kamera Langsung) */
+    div[data-testid="stTabs"] [data-baseweb="tab-list"] {
         gap: 10px !important;
         background: #f4f1ff !important;
         padding: 8px !important;
@@ -382,37 +383,39 @@ render_html("""
         border: 1px solid #e4def9 !important;
     }
 
-    .stTabs [data-baseweb="tab"] {
-        padding: 10px 18px !important;
+    div[data-testid="stTabs"] [data-baseweb="tab-list"] button[role="tab"] {
+        background-color: #ebe6ff !important;
+        color: #302c58 !important;
         border-radius: 12px !important;
-        font-weight: 800 !important;
-        color: #453b7e !important;
-        background: transparent !important;
-        border: none !important;
+        padding: 10px 18px !important;
+        border: 1px solid #d5ccf7 !important;
+        opacity: 1 !important;
     }
 
-    .stTabs button[data-baseweb="tab"] * {
-        color: #453b7e !important;
+    div[data-testid="stTabs"] [data-baseweb="tab-list"] button[role="tab"] [data-testid="stMarkdownContainer"] p,
+    div[data-testid="stTabs"] [data-baseweb="tab-list"] button[role="tab"] span,
+    div[data-testid="stTabs"] [data-baseweb="tab-list"] button[role="tab"] div {
+        color: #302c58 !important;
+        opacity: 1 !important;
         font-weight: 800 !important;
         font-size: 0.9rem !important;
     }
 
-    .stTabs [data-baseweb="tab"]:hover {
-        background: rgba(128, 101, 237, 0.12) !important;
-    }
-
-    .stTabs [aria-selected="true"] {
-        background: #8065ed !important;
+    div[data-testid="stTabs"] [data-baseweb="tab-list"] button[role="tab"][aria-selected="true"] {
+        background-color: #8065ed !important;
         color: #ffffff !important;
+        border: 1px solid #453b7e !important;
         box-shadow: 0 3px 0 #453b7e !important;
     }
 
-    .stTabs button[aria-selected="true"] * {
+    div[data-testid="stTabs"] [data-baseweb="tab-list"] button[role="tab"][aria-selected="true"] [data-testid="stMarkdownContainer"] p,
+    div[data-testid="stTabs"] [data-baseweb="tab-list"] button[role="tab"][aria-selected="true"] span,
+    div[data-testid="stTabs"] [data-baseweb="tab-list"] button[role="tab"][aria-selected="true"] div {
         color: #ffffff !important;
     }
 
-    .stTabs [data-baseweb="tab-highlight"],
-    .stTabs [data-baseweb="tab-border"] {
+    div[data-testid="stTabs"] [data-baseweb="tab-highlight"],
+    div[data-testid="stTabs"] [data-baseweb="tab-border"] {
         display: none !important;
         background-color: transparent !important;
     }
@@ -798,15 +801,15 @@ with col_right:
             x = np.expand_dims(x, axis=0)
             x = x / 255.0
 
-            # Urutan kelas saat training: 0 = Organik, 1 = Anorganik
+            # Sesuai output Colab train_generator.class_indices: {'Anorganik': 0, 'Organik': 1}
             preds = model.predict(x)[0]
-            prob_organik = float(preds[0]) * 100
-            prob_anorganik = float(preds[1]) * 100
+            prob_anorganik = float(preds[0]) * 100
+            prob_organik = float(preds[1]) * 100
 
         if prob_organik > prob_anorganik:
             render_html(f"""
             <div class="verdict-organik">
-                <span class="v-badge-org">CLASS 0 • BIODEGRADABLE • +100 ECO POINTS</span>
+                <span class="v-badge-org">CLASS 1 • BIODEGRADABLE • +100 ECO POINTS</span>
                 <div style="font-size:1.45rem; font-weight:900; color:#278453; margin-bottom:4px;">🌿 SAMPAH ORGANIK</div>
                 <div style="font-size:0.92rem; color:#26794d; font-weight:800;">Model Confidence: <b>{prob_organik:.2f}%</b></div>
                 <hr style="border:none; border-top:1px dashed rgba(48,44,88,0.2); margin:12px 0;">
@@ -818,7 +821,7 @@ with col_right:
         else:
             render_html(f"""
             <div class="verdict-anorganik">
-                <span class="v-badge-anorg">CLASS 1 • RECYCLABLE • +100 ECO POINTS</span>
+                <span class="v-badge-anorg">CLASS 0 • RECYCLABLE • +100 ECO POINTS</span>
                 <div style="font-size:1.45rem; font-weight:900; color:#ae741f; margin-bottom:4px;">♻️ SAMPAH ANORGANIK</div>
                 <div style="font-size:0.92rem; color:#95601e; font-weight:800;">Model Confidence: <b>{prob_anorganik:.2f}%</b></div>
                 <hr style="border:none; border-top:1px dashed rgba(48,44,88,0.2); margin:12px 0;">
