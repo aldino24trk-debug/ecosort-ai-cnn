@@ -1,4 +1,6 @@
 import os
+import re
+import requests
 import gdown
 import streamlit as st
 import tensorflow as tf
@@ -50,14 +52,51 @@ st.markdown("""
     </style>
 """, unsafe_allow_html=True)
 
-# Unduh model dari Google Drive jika belum ada di server Streamlit
+def extract_gdrive_id(url: str):
+    match = re.search(r'(?:/d/|id=)([a-zA-Z0-9_-]{20,})', url.strip())
+    return match.group(1) if match else None
+
+def download_model_from_gdrive(url: str, output_path: str):
+    file_id = extract_gdrive_id(url)
+    if not file_id:
+        raise ValueError("Link Google Drive tidak valid. Pastikan memakai link berbagi file (/d/...).")
+
+    # Metode 1: Unduh via gdown memakai parameter id= (menghindari bug TypeError pada fuzzy=True)
+    try:
+        gdown.download(id=file_id, output=output_path, quiet=False)
+    except Exception:
+        pass
+
+    if os.path.exists(output_path) and os.path.getsize(output_path) > 1_000_000:
+        return
+
+    # Metode 2 (Fallback): Unduh langsung dari endpoint file besar Google Drive
+    if os.path.exists(output_path):
+        os.remove(output_path)
+
+    direct_url = f"https://drive.usercontent.google.com/download?id={file_id}&export=download&confirm=t"
+    with requests.get(direct_url, stream=True, timeout=180) as response:
+        response.raise_for_status()
+        with open(output_path, "wb") as f:
+            for chunk in response.iter_content(chunk_size=8192):
+                if chunk:
+                    f.write(chunk)
+
+    if not os.path.exists(output_path) or os.path.getsize(output_path) < 1_000_000:
+        raise RuntimeError("Gagal mengunduh model. Pastikan akses file Drive sudah 'Anyone with the link (Viewer)'.")
+
+# Unduh model dari Google Drive jika belum tersimpan di server Streamlit
 MODEL_PATH = 'model_sampah_cnn.h5'
-if not os.path.exists(MODEL_PATH):
+if not os.path.exists(MODEL_PATH) or os.path.getsize(MODEL_PATH) < 1_000_000:
     if "drive.google.com" not in GDRIVE_URL:
         st.error("⚠️ Link Google Drive model belum dimasukkan ke variabel GDRIVE_URL di dalam file app.py!")
         st.stop()
-    with st.spinner("Mengunduh model CNN dari Google Drive (hanya sekali saat server pertama kali aktif)..."):
-        gdown.download(GDRIVE_URL, MODEL_PATH, quiet=False, fuzzy=True)
+    with st.spinner("Mengunduh model CNN dari Google Drive (~108 MB, hanya sekali saat server aktif)..."):
+        try:
+            download_model_from_gdrive(GDRIVE_URL, MODEL_PATH)
+        except Exception as e:
+            st.error(f"Gagal memuat model dari Google Drive: {e}")
+            st.stop()
 
 # Load model dengan cache agar cepat dan hemat RAM server
 @st.cache_resource
@@ -93,7 +132,6 @@ if image_file is not None:
     st.image(img, caption="Citra Sampah yang Dianalisis", use_container_width=True)
 
     with st.spinner("Model CNN sedang menganalisis tekstur & bentuk sampah..."):
-        # Preprocessing sama persis dengan Colab (150x150 & normalisasi 1/255)
         img_resized = img.resize((150, 150))
         x = np.array(img_resized, dtype=np.float32)
         x = np.expand_dims(x, axis=0)
@@ -132,7 +170,6 @@ if image_file is not None:
     st.write(f"**♻️ Probabilitas Anorganik:** `{prob_anorganik:.2f}%`")
     st.progress(int(round(prob_anorganik)))
 
-# Informasi Metodologi & Tim
 st.divider()
 with st.expander("ℹ️ Informasi Arsitektur Model & Tim Pengembang"):
     st.markdown("""
