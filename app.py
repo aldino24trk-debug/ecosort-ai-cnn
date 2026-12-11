@@ -324,40 +324,98 @@ render_html("""
         margin-bottom: 16px;
     }
 
-    /* Styling Streamlit Widgets inside Workspace */
+    /* Styling Streamlit Widgets inside Workspace (Fix Kontras Teks & Tab) */
+    [data-testid="stWidgetLabel"],
+    [data-testid="stWidgetLabel"] p,
+    [data-testid="stFileUploader"] label,
+    [data-testid="stFileUploader"] label p,
+    [data-testid="stCameraInput"] label,
+    [data-testid="stCameraInput"] label p {
+        color: #302c58 !important;
+        font-weight: 800 !important;
+        font-size: 0.92rem !important;
+    }
+
+    [data-testid="stFileUploaderDropzone"],
     [data-testid="stFileUploader"] section {
         background: linear-gradient(135deg, #f0edff, #e9f7ff) !important;
         border: 2px dashed #9c8be8 !important;
         border-radius: 18px !important;
-        padding: 18px !important;
+        padding: 20px 22px !important;
+        color: #4e4a73 !important;
     }
+
+    [data-testid="stFileUploaderDropzone"]:hover,
     [data-testid="stFileUploader"] section:hover {
         background: #e8e2ff !important;
         border-color: #7155d2 !important;
     }
-    [data-testid="stFileUploader"] button, [data-testid="stCameraInput"] button {
+
+    [data-testid="stFileUploaderDropzoneInstructions"],
+    [data-testid="stFileUploaderDropzoneInstructions"] span,
+    [data-testid="stFileUploaderDropzoneInstructions"] small,
+    [data-testid="stFileUploaderDropzoneInstructions"] div,
+    [data-testid="stFileUploaderFileName"],
+    [data-testid="stFileUploaderFileData"] small,
+    [data-testid="stImageCaption"] {
+        color: #4e4a73 !important;
+        font-weight: 700 !important;
+    }
+
+    [data-testid="stFileUploaderDropzone"] button,
+    [data-testid="stFileUploader"] section button,
+    [data-testid="stCameraInput"] button {
         background: linear-gradient(180deg, #9178fa, #7356df) !important;
         color: #ffffff !important;
         border: 2px solid #453b7e !important;
         border-radius: 12px !important;
         box-shadow: 0 4px 0 #453b7e !important;
         font-weight: 800 !important;
+        padding: 8px 18px !important;
     }
+
     .stTabs [data-baseweb="tab-list"] {
-        gap: 8px;
-        background: #f4f1ff;
-        padding: 6px;
-        border-radius: 14px;
-        border: 1px solid #e4def9;
+        gap: 10px !important;
+        background: #f4f1ff !important;
+        padding: 8px !important;
+        border-radius: 16px !important;
+        border: 1px solid #e4def9 !important;
     }
+
     .stTabs [data-baseweb="tab"] {
-        border-radius: 10px !important;
+        padding: 10px 18px !important;
+        border-radius: 12px !important;
         font-weight: 800 !important;
         color: #5d5b7d !important;
+        background: transparent !important;
+        border: none !important;
     }
+
+    .stTabs [data-baseweb="tab"] p {
+        color: inherit !important;
+        font-weight: 800 !important;
+        font-size: 0.9rem !important;
+    }
+
+    .stTabs [data-baseweb="tab"]:hover {
+        background: rgba(128, 101, 237, 0.10) !important;
+        color: #302c58 !important;
+    }
+
     .stTabs [aria-selected="true"] {
         background: #8065ed !important;
         color: #ffffff !important;
+        box-shadow: 0 3px 0 #453b7e !important;
+    }
+
+    .stTabs [aria-selected="true"] p {
+        color: #ffffff !important;
+    }
+
+    .stTabs [data-baseweb="tab-highlight"],
+    .stTabs [data-baseweb="tab-border"] {
+        display: none !important;
+        background-color: transparent !important;
     }
 
     /* Empty & Verdict States */
