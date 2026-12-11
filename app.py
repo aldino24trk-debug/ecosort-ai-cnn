@@ -14,167 +14,193 @@ GDRIVE_URL = "https://drive.google.com/file/d/1_nSPZvIHoc4Snytrcvoxe5J_hZbUHhF6/
 
 # Konfigurasi Halaman
 st.set_page_config(
-    page_title="EcoSort AI — Klasifikasi Sampah CNN",
+    page_title="EcoSort AI — EcoQuest Island | Waste Classifier",
     page_icon="♻️",
-    layout="centered"
+    layout="wide",
+    initial_sidebar_state="collapsed"
 )
 
-# Custom CSS agar tampilan rapi di HP maupun Laptop
-st.markdown("""
-    <style>
-    .main-title {
-        text-align: center;
-        font-size: 2.1rem;
+def render_html(html_str: str):
+    """Membersihkan indentasi agar Streamlit selalu merender HTML/SVG secara utuh."""
+    cleaned = "\n".join(line.strip() for line in html_str.splitlines() if line.strip())
+    st.markdown(cleaned, unsafe_allow_html=True)
+
+# ==========================================
+# CUSTOM CSS: ECOSORT ISLAND 3D BLOCK THEME
+# ==========================================
+render_html("""
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+    :root {
+        --ink: #29264f;
+        --primary: #8065ed;
+        --primary-dark: #453b7e;
+        --organik: #37b982;
+        --anorganik: #f2a847;
+    }
+
+    html, body, [class*="css"], .stApp {
+        font-family: 'Nunito', sans-serif !important;
+        color: #29264f;
+    }
+
+    [data-testid="stAppViewContainer"] {
+        background:
+            radial-gradient(circle at 8% 8%, rgba(255,190,104,0.22), transparent 24rem),
+            radial-gradient(circle at 92% 18%, rgba(123,200,244,0.25), transparent 26rem),
+            linear-gradient(180deg, #faf8ff 0%, #f1efff 52%, #f8f6ff 100%) !important;
+    }
+
+    [data-testid="stHeader"] {
+        background: transparent !important;
+    }
+
+    .block-container {
+        max-width: 1180px !important;
+        padding-top: 1.2rem !important;
+        padding-bottom: 3rem !important;
+    }
+
+    /* Floating Capsule Navbar */
+    .eco-nav {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 12px 20px;
+        margin-bottom: 26px;
+        border: 2px solid #e6e0ff;
+        border-radius: 22px;
+        background: rgba(255, 255, 255, 0.92);
+        box-shadow: 0 7px 0 rgba(61, 51, 116, 0.08), 0 16px 35px rgba(65, 55, 126, 0.10);
+    }
+    .eco-brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+    .eco-brand-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 14px;
+        background: linear-gradient(145deg, #a18cff, #7356de);
+        border: 2px solid #453c83;
+        box-shadow: 0 4px 0 #453c83;
+        color: #fff;
+        font-size: 1.4rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .eco-brand-text {
+        font-size: 1.15rem;
+        font-weight: 900;
+        line-height: 1.05;
+        color: #29264f;
+    }
+    .eco-brand-text span { color: #8065ed; }
+    .eco-brand-text small {
+        display: block;
+        margin-top: 4px;
+        font-size: 0.56rem;
+        letter-spacing: 1.8px;
+        color: #8882ad;
         font-weight: 800;
-        color: #10b981;
-        margin-bottom: 0.2rem;
     }
-    .sub-title {
-        text-align: center;
-        color: #94a3b8;
-        font-size: 0.95rem;
-        margin-bottom: 1.5rem;
+    .eco-nav-badge {
+        padding: 10px 18px;
+        border-radius: 13px;
+        background: #ffbd5d;
+        color: #45365e;
+        border: 2px solid #463b67;
+        box-shadow: 0 4px 0 #463b67;
+        font-size: 0.78rem;
+        font-weight: 900;
+        text-decoration: none;
     }
-    .result-card-organik {
-        background-color: rgba(34, 197, 94, 0.15);
-        border: 2px solid #22c55e;
-        border-radius: 14px;
-        padding: 18px;
-        margin-top: 12px;
+
+    /* Hero Badges & Typography */
+    .hero-tagline {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 13px;
+        border-radius: 12px;
+        background: #fff;
+        border: 1px solid #e5defe;
+        color: #7562c9;
+        font-size: 0.68rem;
+        font-weight: 900;
+        letter-spacing: 1.1px;
+        box-shadow: 0 4px 0 rgba(88, 73, 161, 0.08);
+        margin-bottom: 12px;
     }
-    .result-card-anorganik {
-        background-color: rgba(245, 158, 11, 0.15);
-        border: 2px solid #f59e0b;
-        border-radius: 14px;
-        padding: 18px;
-        margin-top: 12px;
+    .hero-level {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: #7f7a9e;
+        font-size: 0.68rem;
+        font-weight: 900;
+        letter-spacing: 1.6px;
+        margin-bottom: 12px;
     }
-    </style>
-""", unsafe_allow_html=True)
-
-def extract_gdrive_id(url: str):
-    match = re.search(r'(?:/d/|id=)([a-zA-Z0-9_-]{20,})', url.strip())
-    return match.group(1) if match else None
-
-def download_model_from_gdrive(url: str, output_path: str):
-    file_id = extract_gdrive_id(url)
-    if not file_id:
-        raise ValueError("Link Google Drive tidak valid. Pastikan memakai link berbagi file (/d/...).")
-
-    # Metode 1: Unduh via gdown memakai parameter id= (menghindari bug TypeError pada fuzzy=True)
-    try:
-        gdown.download(id=file_id, output=output_path, quiet=False)
-    except Exception:
-        pass
-
-    if os.path.exists(output_path) and os.path.getsize(output_path) > 1_000_000:
-        return
-
-    # Metode 2 (Fallback): Unduh langsung dari endpoint file besar Google Drive
-    if os.path.exists(output_path):
-        os.remove(output_path)
-
-    direct_url = f"https://drive.usercontent.google.com/download?id={file_id}&export=download&confirm=t"
-    with requests.get(direct_url, stream=True, timeout=180) as response:
-        response.raise_for_status()
-        with open(output_path, "wb") as f:
-            for chunk in response.iter_content(chunk_size=8192):
-                if chunk:
-                    f.write(chunk)
-
-    if not os.path.exists(output_path) or os.path.getsize(output_path) < 1_000_000:
-        raise RuntimeError("Gagal mengunduh model. Pastikan akses file Drive sudah 'Anyone with the link (Viewer)'.")
-
-# Unduh model dari Google Drive jika belum tersimpan di server Streamlit
-MODEL_PATH = 'model_sampah_cnn.h5'
-if not os.path.exists(MODEL_PATH) or os.path.getsize(MODEL_PATH) < 1_000_000:
-    if "drive.google.com" not in GDRIVE_URL:
-        st.error("⚠️ Link Google Drive model belum dimasukkan ke variabel GDRIVE_URL di dalam file app.py!")
-        st.stop()
-    with st.spinner("Mengunduh model CNN dari Google Drive (~108 MB, hanya sekali saat server aktif)..."):
-        try:
-            download_model_from_gdrive(GDRIVE_URL, MODEL_PATH)
-        except Exception as e:
-            st.error(f"Gagal memuat model dari Google Drive: {e}")
-            st.stop()
-
-# Load model dengan cache agar cepat dan hemat RAM server
-@st.cache_resource
-def load_cnn_model():
-    return tf.keras.models.load_model(MODEL_PATH, compile=False)
-
-model = load_cnn_model()
-
-# Header Aplikasi
-st.markdown('<div class="main-title">♻️ EcoSort AI</div>', unsafe_allow_html=True)
-st.markdown('<div class="sub-title">Klasifikasi Citra Sampah Organik & Anorganik Berbasis 2D CNN • Kelompok 6</div>', unsafe_allow_html=True)
-
-# Pilihan Input: Upload dari HP/PC atau Jepret Kamera Langsung
-tab1, tab2 = st.tabs(["📁 Upload / Pilih dari HP", "📸 Jepret Kamera Langsung"])
-
-image_file = None
-with tab1:
-    uploaded = st.file_uploader(
-        "Pilih foto sampah (JPG, JPEG, PNG) — di HP bisa langsung pilih Kamera",
-        type=["jpg", "jpeg", "png"]
-    )
-    if uploaded is not None:
-        image_file = uploaded
-
-with tab2:
-    camera_photo = st.camera_input("Arahkan kamera ke objek sampah lalu ambil foto")
-    if camera_photo is not None:
-        image_file = camera_photo
-
-# Proses Prediksi
-if image_file is not None:
-    img = Image.open(image_file).convert("RGB")
-    st.image(img, caption="Citra Sampah yang Dianalisis", use_container_width=True)
-
-    with st.spinner("Model CNN sedang menganalisis tekstur & bentuk sampah..."):
-        img_resized = img.resize((150, 150))
-        x = np.array(img_resized, dtype=np.float32)
-        x = np.expand_dims(x, axis=0)
-        x = x / 255.0
-
-        # Prediksi (Urutan abjad folder: 0 = Anorganik, 1 = Organik)
-        preds = model.predict(x)[0]
-        prob_anorganik = float(preds[0]) * 100
-        prob_organik = float(preds[1]) * 100
-
-    st.subheader("📊 Hasil Klasifikasi Model")
-
-    if prob_organik > prob_anorganik:
-        st.markdown(f"""
-            <div class="result-card-organik">
-                <h3 style="color:#22c55e; margin:0;">🌿 SAMPAH ORGANIK (Biodegradable)</h3>
-                <p style="margin:6px 0 0 0; font-size:1rem;">Tingkat Keyakinan (Confidence): <b>{prob_organik:.2f}%</b></p>
-                <hr style="border-color: rgba(34,197,94,0.3); margin:10px 0;">
-                <p style="margin:0; font-size:0.9rem;"><b>💡 Rekomendasi Penanganan:</b> Masukkan ke tempat sampah <b>Hijau (Organik)</b>. Sampah ini mudah terurai alami oleh mikroorganisme dan dapat diolah menjadi pupuk kompos atau pakan maggot BSF.</p>
-            </div>
-        """, unsafe_allow_html=True)
-    else:
-        st.markdown(f"""
-            <div class="result-card-anorganik">
-                <h3 style="color:#f59e0b; margin:0;">♻️ SAMPAH ANORGANIK (Recyclable)</h3>
-                <p style="margin:6px 0 0 0; font-size:1rem;">Tingkat Keyakinan (Confidence): <b>{prob_anorganik:.2f}%</b></p>
-                <hr style="border-color: rgba(245,158,11,0.3); margin:10px 0;">
-                <p style="margin:0; font-size:0.9rem;"><b>💡 Rekomendasi Penanganan:</b> Masukkan ke tempat sampah <b>Kuning (Anorganik)</b>. Bersihkan jika perlu dan salurkan ke Bank Sampah untuk proses daur ulang (3R).</p>
-            </div>
-        """, unsafe_allow_html=True)
-
-    st.write("")
-    st.write(f"**🌿 Probabilitas Organik:** `{prob_organik:.2f}%`")
-    st.progress(int(round(prob_organik)))
-
-    st.write(f"**♻️ Probabilitas Anorganik:** `{prob_anorganik:.2f}%`")
-    st.progress(int(round(prob_anorganik)))
-
-st.divider()
-with st.expander("ℹ️ Informasi Arsitektur Model & Tim Pengembang"):
-    st.markdown("""
-    - **Tim Pengembang:** Kelompok 6 (Ilham Kamal & Aldino)
-    - **Arsitektur:** 2D Convolutional Neural Network (3 blok Conv2D + MaxPooling2D, Dense 512, Dropout 0.5, Output Softmax 2 Kelas)
-    - **Input Citra:** `150 × 150` piksel RGB dengan normalisasi `1/255`
-    - **Skema Dataset:** 600 citra (70% data latih publik Kaggle & 30% data uji privat kamera smartphone)
-    """)
+    .hero-level b {
+        background: #e9e3ff;
+        color: #7155d2;
+        padding: 4px 9px;
+        border-radius: 7px;
+        font-size: 0.6rem;
+    }
+    .level-dot {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        background: #51c992;
+        border-radius: 50%;
+        box-shadow: 0 0 0 4px #dbf6e8;
+    }
+    .hero-title {
+        color: #2e2b57;
+        font-size: clamp(2.1rem, 4vw, 3.35rem);
+        line-height: 1.04;
+        letter-spacing: -1.5px;
+        font-weight: 900;
+        margin: 0 0 14px 0;
+    }
+    .hero-highlight {
+        color: #8065ed;
+        background: linear-gradient(transparent 62%, #ffd17d 62%);
+        padding: 0 4px;
+        border-radius: 6px;
+    }
+    .hero-desc {
+        color: #696782;
+        font-size: 0.98rem;
+        line-height: 1.7;
+        font-weight: 700;
+        margin-bottom: 18px;
+    }
+    .eco-quest-tip {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 15px;
+        border: 1px solid #e8e1ff;
+        border-radius: 15px;
+        background: #fff;
+        box-shadow: 0 5px 0 rgba(83, 70, 147, 0.07);
+        color: #77718e;
+        font-size: 0.82rem;
+        font-weight: 800;
+    }
+    .eco-quest-tip .tip-icon {
+        width: 38px;
+        height: 38px;
+        border-radius: 12px;
+        background: #fff0d6;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.2rem;
+        border: 1px solid #ffe0a9;
+        flex-shrink: 0;
