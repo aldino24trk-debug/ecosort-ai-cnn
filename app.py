@@ -324,7 +324,7 @@ render_html("""
         margin-bottom: 16px;
     }
 
-    /* Styling Streamlit Widgets inside Workspace (Fix Kontras Teks & Tab) */
+    /* Styling Streamlit Widgets inside Workspace */
     [data-testid="stWidgetLabel"],
     [data-testid="stWidgetLabel"] p,
     [data-testid="stFileUploader"] label,
@@ -386,20 +386,19 @@ render_html("""
         padding: 10px 18px !important;
         border-radius: 12px !important;
         font-weight: 800 !important;
-        color: #5d5b7d !important;
+        color: #453b7e !important;
         background: transparent !important;
         border: none !important;
     }
 
-    .stTabs [data-baseweb="tab"] p {
-        color: inherit !important;
+    .stTabs button[data-baseweb="tab"] * {
+        color: #453b7e !important;
         font-weight: 800 !important;
         font-size: 0.9rem !important;
     }
 
     .stTabs [data-baseweb="tab"]:hover {
-        background: rgba(128, 101, 237, 0.10) !important;
-        color: #302c58 !important;
+        background: rgba(128, 101, 237, 0.12) !important;
     }
 
     .stTabs [aria-selected="true"] {
@@ -408,7 +407,7 @@ render_html("""
         box-shadow: 0 3px 0 #453b7e !important;
     }
 
-    .stTabs [aria-selected="true"] p {
+    .stTabs button[aria-selected="true"] * {
         color: #ffffff !important;
     }
 
@@ -799,15 +798,15 @@ with col_right:
             x = np.expand_dims(x, axis=0)
             x = x / 255.0
 
-            # Urutan kelas abjad folder: 0 = Anorganik, 1 = Organik
+            # Urutan kelas saat training: 0 = Organik, 1 = Anorganik
             preds = model.predict(x)[0]
-            prob_anorganik = float(preds[0]) * 100
-            prob_organik = float(preds[1]) * 100
+            prob_organik = float(preds[0]) * 100
+            prob_anorganik = float(preds[1]) * 100
 
         if prob_organik > prob_anorganik:
             render_html(f"""
             <div class="verdict-organik">
-                <span class="v-badge-org">CLASS 1 • BIODEGRADABLE • +100 ECO POINTS</span>
+                <span class="v-badge-org">CLASS 0 • BIODEGRADABLE • +100 ECO POINTS</span>
                 <div style="font-size:1.45rem; font-weight:900; color:#278453; margin-bottom:4px;">🌿 SAMPAH ORGANIK</div>
                 <div style="font-size:0.92rem; color:#26794d; font-weight:800;">Model Confidence: <b>{prob_organik:.2f}%</b></div>
                 <hr style="border:none; border-top:1px dashed rgba(48,44,88,0.2); margin:12px 0;">
@@ -819,7 +818,7 @@ with col_right:
         else:
             render_html(f"""
             <div class="verdict-anorganik">
-                <span class="v-badge-anorg">CLASS 0 • RECYCLABLE • +100 ECO POINTS</span>
+                <span class="v-badge-anorg">CLASS 1 • RECYCLABLE • +100 ECO POINTS</span>
                 <div style="font-size:1.45rem; font-weight:900; color:#ae741f; margin-bottom:4px;">♻️ SAMPAH ANORGANIK</div>
                 <div style="font-size:0.92rem; color:#95601e; font-weight:800;">Model Confidence: <b>{prob_anorganik:.2f}%</b></div>
                 <hr style="border:none; border-top:1px dashed rgba(48,44,88,0.2); margin:12px 0;">
